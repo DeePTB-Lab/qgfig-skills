@@ -167,6 +167,15 @@ def _register_system_fonts() -> None:
                     pass
 
 
+def _resolve_installed_font(candidates: Sequence[str]) -> str:
+    """Return the first font family in `candidates` actually available on this OS."""
+    available = {f.name.lower(): f.name for f in font_manager.fontManager.ttflist}
+    for cand in candidates:
+        if cand.lower() in available:
+            return available[cand.lower()]
+    return candidates[-1]
+
+
 def setup(
     font: str = "Times New Roman",
     axis_pt: float | None = None,
@@ -188,7 +197,11 @@ def setup(
     """
     _register_system_fonts()
     is_sans = font.lower() in {"arial", "helvetica", "sans", "sans-serif"}
-    canon_font = "Arial" if is_sans and font.lower() != "helvetica" else ("Helvetica" if font.lower() == "helvetica" else "Times New Roman")
+    if is_sans:
+        pref_list = ["Helvetica", "Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"] if font.lower() == "helvetica" else ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"]
+    else:
+        pref_list = ["Times New Roman", "Times", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"]
+    canon_font = _resolve_installed_font(pref_list)
 
     main_size = float(axis_pt if axis_pt is not None else (7.0 if is_sans else 8.0))
     sub_size = float(inset_pt if inset_pt is not None else (5.0 if is_sans else 6.0))
@@ -269,10 +282,10 @@ def setup(
     }
     if is_sans:
         rc["font.family"] = "sans-serif"
-        rc["font.sans-serif"] = ["Arial", "Helvetica", "DejaVu Sans"]
+        rc["font.sans-serif"] = pref_list
     else:
         rc["font.family"] = "serif"
-        rc["font.serif"] = ["Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"]
+        rc["font.serif"] = pref_list
 
     mpl.rcParams.update(rc)
     return dict(ACTIVE_STYLE)
