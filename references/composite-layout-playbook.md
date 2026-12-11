@@ -6,14 +6,20 @@ This playbook defines the geometric layout laws, figure-splitting heuristics, mi
 
 ## 1. Five First-Principle Layout Laws
 
-1. **Unbroken Outer Vertical Rails ("横平竖直，外框贯通")**:
-   - Across every row of a multi-panel figure, the **leftmost plot spine** must lie on one shared vertical coordinate `XL`, and the **rightmost plot spine** must lie on one shared vertical coordinate `XR`. Never allow one row to indent inward or jut outward relative to adjacent rows.
-   - *Exception with rule*: When a row has a shared vertical colorbar or secondary right y-axis, align the **main plot box's right spine** to `XR` so the box frame stays 100% flush with rows above/below, letting the colorbar/twin ticks protrude cleanly outside `XR`.
+1. **Align Visual Bodies, Let Non-Body Ornaments Overhang ("对齐视觉主体，非主体自然悬挑")**:
+   - Alignment ("横平竖直，同行等高，同列等宽") applies **strictly to each panel's visual body (视觉主体)** — NEVER to outer `tightbbox` envelopes that include axis titles, tick digits, external colorbars, or small decorative arrows!
+   - **What counts as the Visual Body vs. Non-Body Attachments**:
+     | Category | Elements | Alignment Rule |
+     | :--- | :--- | :--- |
+     | **Visual Body (Alignment Anchor)** | • **Framed data plots**: The 4-sided `0.5 pt` rectangular **spine box** itself.<br>• **Frameless physical/molecular/mechanism schematics**: The **core physical trunk / reference configuration body** (e.g., unstrained $L_0$ nanotube body & dimension end-lines, primary block body). | **The ONLY geometry locked to row top/bottom rails and column left/right rails (`0.00 mm` equal height across a row, equal body width down a column).** |
+     | **Non-Body Attachments (Overhang / In-Panel)** | • Panel letters (`a, b` / `(a), (b)`), axis titles, tick numbers of varying digit counts (`0.07` vs `1.4`).<br>• External vertical/horizontal **colorbars** + their ticks & labels.<br>• Small directional/force **arrows (`→ / ←`)**, periodic boundary dashed stubs, slight physical elongation beyond $L_0$ (e.g. `+3%` tension), callout leader labels. | **Must NEVER push, shrink, or stretch the visual body.** Allow them to overhang naturally outside the alignment rails (or tuck legends/colorbars inside panel headroom). |
+   - **Critical Corollary 1 (External Colorbar on One Row Only)**: Suppose top-right panel `b` has an external vertical colorbar on its right, while bottom-right panel `d` does not. **`d`'s right black spine MUST align with `b`'s right black spine** (so `a`, `b`, and `d` plot boxes have identical width!). Never stretch `d`'s box rightward to match `b`'s colorbar outer edge. Reserve enough right canvas margin (`~14–16 mm` right of `b`'s right spine) for the external colorbar to hang cleanly.
+   - **Critical Corollary 2 (Frameless Schematic Below/Beside a Framed Plot)**: Suppose bottom-left panel `c` is a frameless nanotube/device schematic below framed plot `a`, and `c` has small compression/tension arrows (`→ ... ←`) or periodic stubs sticking out on the left and right. **Align the core physical trunk ($L_0$ body end-planes) of `c` to `a`'s left and right black spines** — let the small arrows and stubs protrude outside `[X_left, X_right]`. If you naively fit the whole cropped image (arrows included) inside `[X_left, X_right]`, the actual physical trunk will look visibly narrower and misaligned underneath `a`!
 2. **Equal Row Height & Equal Column Width ("同行等高，同列等宽")**:
-   - Every panel in the same horizontal row must share exact top and bottom spine coordinates to `0.00 mm`.
-   - Panels arranged in vertical columns must share exact left and right spine coordinates, keeping internal vertical gutters continuous wherever column counts match.
-3. **Closed 4-Sided Frames Everywhere**:
-   - All 2D plots, bar charts, heatmaps, zoom insets, and local 3D atomic/molecular motif boxes use **4-sided closed `0.5 pt` frames** (`xticks=[]`, `yticks=[]` on 3D motif boxes) so they lock into the rectangular grid instead of floating in empty whitespace. Only a top-level full-device 3D conceptual overview row may remain frameless.
+   - Every framed panel in the same horizontal row must share exact top and bottom spine coordinates to `0.00 mm`; frameless schematics in that row align their top/bottom visual-body bounds to the neighbor's top/bottom spines.
+   - Panels stacked in the same vertical column must share exact left and right **visual-body** coordinates.
+3. **Closed 4-Sided Frames on Data Plots & Local 3D Motifs**:
+   - All 2D data plots, bar charts, heatmaps, zoom insets, and small local 3D coordination-cage/bond-switch boxes use **4-sided closed `0.5 pt` frames**. Full-width or multi-state physical schematics (such as stacked unstrained/compressed/tensioned structures or 3D device assemblies) may remain frameless, anchored strictly by their visual-body trunk as in Law 1.
 4. **In-Panel Self-Containment ("内嵌自洽，零悬浮附件")**:
    - Never float per-panel legends or colorbars in the dead space between rows. Reserve clean data-free headroom inside each box and place frameless legends/colorbars inside their corresponding panels. (Only a figure-wide legend shared identically by *all* panels may sit centered in a dedicated top header strip.)
 5. **Zero Data Tampering & Clean Physical Naming**:
@@ -63,6 +69,19 @@ This playbook defines the geometric layout laws, figure-splitting heuristics, mi
    - When one column stacks an upper plot and a lower strip (e.g., band gap bars over magnetic moments, or atomic slab over potential profile) alongside full-height neighbor panels of height `H_row`, enforce:
      $$H_{\text{top}} + H_{\text{gap}} + H_{\text{bot}} = H_{\text{row}}$$
      (e.g. `24.5 + 2.0 + 10.0 = 36.5 mm`) so top and bottom edges align perfectly across the row.
+3. **Frameless Physical Schematics with Overhanging Arrows (`QG.frameless_body_ax_mm`)**:
+   - When plotting a frameless structure/schematic in data coordinates (or displaying a rendered raster image of pixel width $W_{\text{px}}$ where the core physical trunk occupies pixels $[p_0, p_1]$ and small arrows/stubs occupy $[0, p_0)$ and $(p_1, W_{\text{px}}]$), call:
+     ```python
+     # Locks data interval body_xlim=(0.0, L0) strictly to column rail [x_col, x_col + w_col],
+     # while expanding the invisible Axes so arrows in (-0.12*L0, 1.12*L0) overhang without clipping!
+     ax_c = QG.frameless_body_ax_mm(
+         fig, FW, FH, x=x_col, y=y_row, w=w_col, h=h_row,
+         body_xlim=(0.0, L0), full_xlim=(-0.12 * L0, 1.12 * L0),
+         body_ylim=(0.0, H0), full_ylim=(-0.05 * H0, 1.02 * H0),
+         letter="c",
+     )
+     ```
+   - Similarly, when attaching an external vertical colorbar to `ax_b` (whose column rail is `[x_col2, x_col2 + w_col]`) while `ax_d` below `ax_b` has no colorbar, keep both `ax_b` and `ax_d` at width `w_col` and call `QG.add_external_colorbar(fig, FW, FH, (x_col2, y_row1, w_col, h_row1), mappable, ...)` so `ax_b` and `ax_d` remain `0.00 mm` spine-aligned!
 
 ---
 

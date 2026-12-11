@@ -383,6 +383,51 @@ def motif_box_mm(
     return ax
 
 
+def frameless_body_ax_mm(
+    fig: plt.Figure,
+    fw_mm: float,
+    fh_mm: float,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    body_xlim: Sequence[float] = (0.0, 1.0),
+    full_xlim: Sequence[float] | None = None,
+    body_ylim: Sequence[float] = (0.0, 1.0),
+    full_ylim: Sequence[float] | None = None,
+    letter: str | None = None,
+) -> plt.Axes:
+    """Create a frameless schematic Axes whose core physical trunk aligns 0.00 mm to `(x, y, w, h)`.
+
+    Maps `body_xlim = (bx0, bx1)` onto `[x, x + w]` mm and `body_ylim = (by0, by1)` onto `[y + h, y]` mm
+    (matching framed plot spine rails above/beside it), while expanding the invisible Axes canvas to
+    `full_xlim` / `full_ylim` so peripheral arrows, periodic stubs, or strained tips overhang naturally
+    without shrinking the visual body.
+    """
+    bx0, bx1 = float(body_xlim[0]), float(body_xlim[1])
+    by0, by1 = float(body_ylim[0]), float(body_ylim[1])
+    fx0, fx1 = (float(full_xlim[0]), float(full_xlim[1])) if full_xlim is not None else (bx0, bx1)
+    fy0, fy1 = (float(full_ylim[0]), float(full_ylim[1])) if full_ylim is not None else (by0, by1)
+    if bx1 <= bx0 or by1 <= by0:
+        raise ValueError("body_xlim and body_ylim must be strictly increasing.")
+
+    sx = float(w) / (bx1 - bx0)
+    sy = float(h) / (by1 - by0)
+    x_ax = float(x) - (bx0 - fx0) * sx
+    w_ax = (fx1 - fx0) * sx
+    y_ax = float(y) - (fy1 - by1) * sy
+    h_ax = (fy1 - fy0) * sy
+
+    ax = ax_mm(fig, fw_mm, fh_mm, x_ax, y_ax, w_ax, h_ax, letter=None, framed=False)
+    ax.patch.set_facecolor("none")
+    ax.set_xlim(fx0, fx1)
+    ax.set_ylim(fy0, fy1)
+    if letter:
+        # Anchor panel letter to the visual body rail (x, y), matching framed plots in the same column
+        panel_letter(fig, fw_mm, fh_mm, x, y, letter)
+    return ax
+
+
 def add_inset(
     ax: plt.Axes,
     bounds_frac: Sequence[float] = (0.52, 0.50, 0.44, 0.44),
@@ -464,6 +509,8 @@ def add_inpanel_colorbar(
     fs = float(fontsize if fontsize is not None else ACTIVE_STYLE["inset_pt"])
     cax = ax.inset_axes(list(bounds))
     cb = fig.colorbar(mappable, cax=cax, orientation=orientation, ticks=ticks)
+    if getattr(cb, "solids", None) is not None:
+        cb.solids.set_rasterized(False)
     cb.outline.set_linewidth(LW_FRAME)
     cb.outline.set_edgecolor(INK)
     axis_name = "x" if orientation == "horizontal" else "y"
@@ -486,6 +533,54 @@ def add_inpanel_colorbar(
             cb.ax.yaxis.set_major_formatter(fmt)
     if label:
         cb.set_label(label, fontsize=fs, labelpad=1.5, color=INK)
+    return cb
+
+
+def add_external_colorbar(
+    fig: plt.Figure,
+    fw_mm: float,
+    fh_mm: float,
+    host_box_mm: Sequence[float],
+    mappable,
+    gap_mm: float = 1.6,
+    width_mm: float = 2.4,
+    height_frac: float = 1.0,
+    discrete: bool = False,
+    ticks: Sequence[float] | None = None,
+    label: str | None = None,
+    fontsize: float | None = None,
+):
+    """Hang an external vertical colorbar to the right of `host_box_mm = (x, y, w, h)`.
+
+    Crucially preserves `host_box_mm`'s exact width `w` and right spine `x + w`, so panels in rows
+    above or below without a colorbar keep their main plot boxes 0.00 mm aligned with this panel.
+    """
+    hx, hy, hw, hh = (float(v) for v in host_box_mm)
+    fs = float(fontsize if fontsize is not None else ACTIVE_STYLE["axis_pt"])
+    ch = hh * float(height_frac)
+    cy = hy + 0.5 * (hh - ch)
+    cx = hx + hw + float(gap_mm)
+    cax = ax_mm(fig, fw_mm, fh_mm, cx, cy, float(width_mm), ch, letter=None, framed=True)
+    cb = fig.colorbar(mappable, cax=cax, orientation="vertical", ticks=ticks)
+    if getattr(cb, "solids", None) is not None:
+        cb.solids.set_rasterized(False)
+    cb.outline.set_linewidth(LW_FRAME)
+    cb.outline.set_edgecolor(INK)
+    if discrete:
+        cb.ax.tick_params(axis="y", which="both", length=0, labelsize=fs, pad=1.6)
+    else:
+        cb.ax.tick_params(
+            axis="y",
+            which="major",
+            direction="in",
+            length=1.8,
+            width=LW_FRAME,
+            labelsize=fs,
+            pad=1.6,
+        )
+        cb.ax.yaxis.set_major_formatter(FuncFormatter(lambda val, _: uminus(f"{val:g}")))
+    if label:
+        cb.set_label(label, fontsize=fs, labelpad=2.2, color=INK)
     return cb
 
 
