@@ -65,7 +65,7 @@ Matplotlib dimensions are natively in `pt`, matching Adobe Illustrator stroke we
 | Visual Element | Matplotlib Parameter | Standard Value | Design Rationale |
 | :--- | :--- | :--- | :--- |
 | **4-Sided Plot Frame** | `axes.linewidth` + all 4 `axes.spines.* = True` | **`0.5 pt`** | Crisp closed rectangular frame on all 2D plots, insets & 3D motif boxes |
-| **Major Ticks (Inward)** | `xtick/ytick.major.width`, `direction`, `major.size` | **`0.5 pt`**, `'in'`, **`2.5 pt`** | **Left & bottom spines only** by default (`xtick.top=False, ytick.right=False`); top/right closed spines stay clean without ticks unless `top_right_ticks=True` is requested |
+| **Major Ticks (Inward)** | `xtick/ytick.major.width`, `direction`, `major.size` | **`0.5 pt`**, `'in'`, **`2.5 pt`** | **Draw ticks & labels ONLY on axes carrying physical meaning**: left & bottom on standard single-scale plots (no redundant mirror ticks on unused top/right spines); **enable inward `0.5 pt` ticks + labels + axis title on top and/or right whenever that border represents a meaningful secondary/derived quantity** (e.g. reduced temperature $T/T_x$, energy $\leftrightarrow$ wavelength, dual-y observable via `QG.add_top_axis` / `QG.add_right_axis`) |
 | **Minor Ticks** | `xtick/ytick.minor.width`, `minor.size` | **`0.35 pt`**, **`1.4 pt`**, `'in'` | Disable crowded log-scale minor ticks via `NullLocator()` |
 | **Primary Data Curves** | `plot(..., lw=...)` / `lines.linewidth` | **`0.75–1.0 pt`** | Hero / converged / primary series stands out clearly |
 | **Secondary / Comparison Curves** | `plot(..., lw=...)` | **`0.5–0.65 pt`** | Ordered by importance when plotting multiple curves |

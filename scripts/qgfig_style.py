@@ -603,6 +603,126 @@ def add_refline(ax: plt.Axes, value: float, axis: str = "y", color: str = GREY, 
     return fn(value, color=color, lw=LW_AUX, ls=ls, zorder=zorder)
 
 
+def add_top_axis(
+    ax: plt.Axes,
+    functions: tuple | None = None,
+    label: str | None = None,
+    ticks: Sequence[float] | None = None,
+    ticklabels: Sequence[str] | None = None,
+    color: str = INK,
+    labelpad: float = 4.2,
+):
+    """Enable a meaningful top coordinate axis with 0.5 pt inward ticks and labels.
+
+    Use `functions=(forward, inverse)` for a derived physical scale (e.g. reduced temperature T/T_x,
+    energy <-> wavelength), or leave `functions=None` to create an independent `twiny()` top axis.
+    """
+    fs = float(ACTIVE_STYLE["axis_pt"])
+    if functions is not None:
+        top_ax = ax.secondary_xaxis("top", functions=functions)
+        top_ax.spines["top"].set_linewidth(LW_FRAME)
+        top_ax.spines["top"].set_edgecolor(color)
+    else:
+        top_ax = ax.twiny()
+        top_ax.xaxis.set_label_position("top")
+        for side, sp in top_ax.spines.items():
+            sp.set_visible(side == "top")
+            sp.set_linewidth(LW_FRAME)
+            if side == "top":
+                sp.set_edgecolor(color)
+    top_ax.tick_params(
+        axis="x",
+        which="major",
+        top=True,
+        bottom=False,
+        labeltop=True,
+        labelbottom=False,
+        direction="in",
+        length=2.5,
+        width=LW_TICK,
+        labelsize=fs,
+        colors=color,
+        pad=2.0,
+    )
+    top_ax.tick_params(
+        axis="x",
+        which="minor",
+        top=True,
+        bottom=False,
+        direction="in",
+        length=1.4,
+        width=LW_TICK_MINOR,
+        colors=color,
+    )
+    if ticks is not None:
+        top_ax.set_xticks(list(ticks))
+    if ticklabels is not None:
+        top_ax.set_xticklabels(list(ticklabels))
+    if label:
+        top_ax.set_xlabel(label, fontsize=fs, labelpad=labelpad, color=color)
+    return top_ax
+
+
+def add_right_axis(
+    ax: plt.Axes,
+    functions: tuple | None = None,
+    label: str | None = None,
+    ticks: Sequence[float] | None = None,
+    ticklabels: Sequence[str] | None = None,
+    color: str = INK,
+    labelpad: float = 2.6,
+):
+    """Enable a meaningful right coordinate axis with 0.5 pt inward ticks and labels.
+
+    Use `functions=(forward, inverse)` for a derived y-scale, or `functions=None` to create an
+    independent `twinx()` dual-observable right axis.
+    """
+    fs = float(ACTIVE_STYLE["axis_pt"])
+    if functions is not None:
+        right_ax = ax.secondary_yaxis("right", functions=functions)
+        right_ax.spines["right"].set_linewidth(LW_FRAME)
+        right_ax.spines["right"].set_edgecolor(color)
+    else:
+        right_ax = ax.twinx()
+        right_ax.yaxis.set_label_position("right")
+        for side, sp in right_ax.spines.items():
+            sp.set_visible(side == "right")
+            sp.set_linewidth(LW_FRAME)
+            if side == "right":
+                sp.set_edgecolor(color)
+    right_ax.tick_params(
+        axis="y",
+        which="major",
+        right=True,
+        left=False,
+        labelright=True,
+        labelleft=False,
+        direction="in",
+        length=2.5,
+        width=LW_TICK,
+        labelsize=fs,
+        colors=color,
+        pad=2.0,
+    )
+    right_ax.tick_params(
+        axis="y",
+        which="minor",
+        right=True,
+        left=False,
+        direction="in",
+        length=1.4,
+        width=LW_TICK_MINOR,
+        colors=color,
+    )
+    if ticks is not None:
+        right_ax.set_yticks(list(ticks))
+    if ticklabels is not None:
+        right_ax.set_yticklabels(list(ticklabels))
+    if label:
+        right_ax.set_ylabel(label, fontsize=fs, labelpad=labelpad, color=color)
+    return right_ax
+
+
 def plot_errorbar(ax: plt.Axes, x, y, yerr=None, xerr=None, color: str = NAVY, lw: float = LW_SECONDARY, **kw):
     """Plot error bars adhering to the 0.5 pt stroke + capsize=2 standard."""
     return ax.errorbar(

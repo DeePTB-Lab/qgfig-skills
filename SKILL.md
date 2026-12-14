@@ -4,9 +4,9 @@ description: >-
   Publication-grade scientific figure creation, multi-panel layout refactoring,
   redraw, and visual QA workflow following QG's personal aesthetic and journal
   standards (Times New Roman 8 pt default, 4-sided 0.5 pt closed frames, inward
-  left/bottom ticks only, millimeter-exact horizontal/vertical spine alignment,
-  in-panel legends/colorbars, and Illustrator-editable Type 42 vector PDF/SVG +
-  600 DPI RGB PNG export). Use whenever creating, redrawing, splitting, aligning,
+  ticks on active coordinate axes without redundant mirror ticks, millimeter-exact
+  visual-body spine alignment, in-panel legends/colorbars, and Illustrator-editable
+  Type 42 vector PDF/SVG + 600 DPI RGB PNG export). Use whenever creating, redrawing, splitting, aligning,
   auditing, or polishing academic paper main figures or Supplementary Information
   (SI) figures, or when the user mentions qgfig, 科研绘图, 论文配图, 修图, 改图,
   排图, 拆图, 重绘, 主图, or SI配图.
@@ -23,9 +23,12 @@ Produces and refactors publication-ready single and multi-panel scientific figur
 
 ## Core Non-Negotiable Rules (QG Taste Baseline)
 1. **Typography**: Default **Times New Roman** (`8.0 pt` axis labels/ticks/legends, `6.0 pt` insets/annotations, pure `#000000` black; switch to `Arial` `7.0 pt` / `5.0 pt` only when requested). Bold lowercase panel letters (`8.5 pt`, `a, b, c...`) sit outside each box's top-left corner at `(-3.0 mm, -0.75 mm)` — omit verbose subplot titles and explain panels in the caption.
-2. **Closed Frames & Line Hierarchy**: All 4 spines visible at **`0.5 pt`** (`top=bottom=left=right=True`, including 3D motif boxes and insets; only full-device 3D overview renders may omit frames). Ticks point **inward (`direction='in'`) at `0.5 pt` (length `2.5 pt`) on left and bottom only** (`xtick.top=False, ytick.right=False` by default). Data curves: primary `0.75–1.0 pt`, secondary `0.5 pt`; error bars `0.5 pt` (`capsize=2`); auxiliary/reference lines `0.3 pt`.
+2. **Closed Frames, Active-Axis Inward Ticks & Line Hierarchy**: All 4 spines visible at **`0.5 pt`** (`top=bottom=left=right=True`, including 3D motif boxes and insets; only full-device 3D overview renders may omit frames). Ticks always point **inward (`direction='in'`) at `0.5 pt` (length `2.5 pt`)**:
+   - **Single-scale axes (default)**: Draw ticks and labels on **left and bottom only** (`xtick.top=False, ytick.right=False`) — omit meaningless mirror ticks on unused top/right borders.
+   - **Meaningful secondary / derived axes**: Whenever the top or right border carries **additional physical meaning** (e.g., reduced temperature $T/T_x$, energy $\leftrightarrow$ wavelength, or a dual-y observable via `QG.add_top_axis()` / `QG.add_right_axis()`), **draw its inward `0.5 pt` ticks, tick labels, and axis title normally** (and never strip meaningful secondary scales when redrawing existing figures).
+   - **Stroke hierarchy**: Primary data curves `0.75–1.0 pt`, secondary `0.5 pt`; error bars `0.5 pt` (`capsize=2`); auxiliary/reference lines `0.3 pt`.
 3. **Millimeter Grid & Visual-Body Alignment ("对齐视觉主体，非主体自然悬挑")**: Never use `tight_layout()` or `constrained_layout`, and **never align by outer text/accessory bounding boxes (`tightbbox`)**. Align strictly by each panel's **visual body**:
-   - **Framed plots**: The **4-sided `0.5 pt` spine box itself** is the visual body (`0.00 mm` equal height across rows, equal box width down columns). Varying-width y-tick numbers/labels hang leftward outside the left spine. If one panel/row has an external `colorbar` and the panel above/below does not, keep their **main spine boxes** equal-width and vertically flush—let the external colorbar overhang outside (`QG.add_external_colorbar()`), never stretching a non-colorbar box to match a colorbar's outer edge.
+   - **Framed plots**: The **4-sided `0.5 pt` spine box itself** is the visual body (`0.00 mm` equal height across rows, equal box width down columns). Varying-width y-tick numbers/labels, meaningful top/right secondary-axis ticks/titles, and external `colorbar`s hang outside the spine box as non-body attachments—keep **main spine boxes** equal-width and vertically flush (`QG.add_external_colorbar()`), reserving sufficient outer/row/column margin so secondary labels never collide.
    - **Frameless schematics / molecular structures**: The **core physical trunk / reference body** (e.g., unstrained $L_0$ structure end-planes, main module body) is the visual body—align the trunk edges with adjacent/upper plot spine boxes (`QG.frameless_body_ax_mm()`), and let peripheral small force arrows (`→ / ←`), periodic continuation stubs, strained tips, or callout text overhang naturally outside the alignment rails.
    - **`1:1` real-space framed maps**: Use `QG.set_equal_in_box()` instead of bare `adjustable="box"` so boxes never shrink.
 4. **In-Panel Self-Containment & Logical Reflow**: Tuck frameless legends and colorbars (discrete colorbars `length=0`) into clean `ylim` headroom inside each panel. Split overcrowded `10+` panel / `4+` row figures by scientific topic ("一图一事"), reflow wide `2×2` curve strips into compact `1×4` single rows, and never replace quantitative plots with PPT-style text cards.
