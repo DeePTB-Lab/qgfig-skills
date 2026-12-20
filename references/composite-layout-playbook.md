@@ -18,6 +18,8 @@ This playbook defines the geometric layout laws, figure-splitting heuristics, mi
 2. **Equal Row Height & Equal Column Width ("同行等高，同列等宽")**:
    - Every framed panel in the same horizontal row must share exact top and bottom spine coordinates to `0.00 mm`; frameless schematics in that row align their top/bottom visual-body bounds to the neighbor's top/bottom spines.
    - Panels stacked in the same vertical column must share exact left and right **visual-body** coordinates.
+   - **Y text** shares a vertical title centreline down each column, including multiple frames within a panel. Right-align ordinary left-axis numbers. For powers of ten, align the left edges of the bases (`10⁻¹`, `10¹`). Choose by the printed label, so `0.5`, `1` and `2` still align right on a log scale.
+   - **Panel letters** use the upper-left corner of the first spine box or the frameless reference body. Pass that point directly to `QG.panel_letter()`. Keep the same offset across the grid even when the widest y tick, axis title or colorbar changes.
 3. **Closed 4-Sided Frames on Data Plots & Local 3D Motifs**:
    - All 2D data plots, bar charts, heatmaps, zoom insets, and small local 3D coordination-cage/bond-switch boxes use **4-sided closed `0.5 pt` frames**. Full-width or multi-state physical schematics (such as stacked unstrained/compressed/tensioned structures or 3D device assemblies) may remain frameless, anchored strictly by their visual-body trunk as in Law 1.
 4. **In-Panel Self-Containment ("内嵌自洽，零悬浮附件")**:
@@ -54,11 +56,11 @@ This playbook defines the geometric layout laws, figure-splitting heuristics, mi
 
 | Parameter | Recommended Value (`160 mm` canvas) | Purpose |
 | :--- | :--- | :--- |
-| **Left Outer Rail `XL`** | **`14.5–15.0 mm`** | Fits y-axis tick numbers + 1-line y-axis label + `-3.0 mm` panel letter |
+| **Left Outer Rail `XL`** | **`14.5–15.0 mm`** | Fits y-axis tick numbers + 1-line y-axis label + `-4.25 mm` panel letter |
 | **Right Outer Rail `XR`** | **`157.5–158.5 mm`** (`FW - 2.0 mm`) | Prevents rightmost x-tick label (e.g. `200`, `1.0`) from clipping at canvas edge |
 | **Column Gutter `G_x`** | **`10.5–12.5 mm`** (`0–2.5 mm` if y-ticks shared) | Accommodates adjacent panel's y-label & ticks (use `(10³)` units instead of `8000` to keep gutters tight) |
-| **Row Gap `G_y`** | **`10.5–12.5 mm`** | Accommodates upper panel's x-ticks + x-label + lower panel's `-0.75 mm` overhanging letter |
-| **Panel Letter Offset** | **`dx = -3.0 mm, dy = -0.75 mm`** | Snug outside top-left spine corner — never floating `-10 mm` left of y-labels, never touching the frame |
+| **Row Gap `G_y`** | **`10.5–12.5 mm`** | Accommodates upper panel's x-ticks + x-label + lower panel's `-1.25 mm` overhanging letter |
+| **Panel Letter Offset** | **`dx = -4.25 mm, dy = -1.25 mm`** | Snug outside top-left spine corner — never floating `-10 mm` left of y-labels, never touching the frame |
 
 ### Solving Special Alignment Traps
 
@@ -84,7 +86,19 @@ This playbook defines the geometric layout laws, figure-splitting heuristics, mi
    - Similarly, when attaching an external vertical colorbar to `ax_b` (whose column rail is `[x_col2, x_col2 + w_col]`) while `ax_d` below `ax_b` has no colorbar, keep both `ax_b` and `ax_d` at width `w_col` and call `QG.add_external_colorbar(fig, FW, FH, (x_col2, y_row1, w_col, h_row1), mappable, ...)` so `ax_b` and `ax_d` remain `0.00 mm` spine-aligned!
 4. **Panels with Meaningful Secondary Top or Right Physical Scales (`QG.add_top_axis` / `QG.add_right_axis`)**:
    - Omit unused mirror ticks on plain single-scale plots, **but always draw inward `0.5 pt` ticks, tick labels, and axis titles on top or right when they convey distinct or derived physical meaning** (e.g., bottom `Temperature (K)` paired with top `Reduced temperature` $T/T_x^{\mathrm{MC}}$, photon energy paired with wavelength, or a dual-y observable).
-   - Keep the 4-sided spine box aligned to the row/column visual-body rails; simply reserve extra top margin (`y_row1 >= 13.0 mm`, or inter-row `G_y >= 17.5 mm`) for a top axis title, or extra column gutter (`G_x >= 16.5 mm`) / right margin for a right axis title, and shift `panel_letter` slightly (`dx_mm=-4.5, dy_mm=-4.5` or above the top title level) if the leftmost top tick sits directly on the top-left corner `x = x_lo`.
+   - Reserve extra top margin (`y_row1 >= 13.0 mm` or inter-row `G_y >= 17.5 mm`) for a top axis title, or extra column gutter (`G_x >= 16.5 mm`) / right margin for a right axis title. If a secondary tick crowds the letter, keep the frame corner as its anchor and adjust the common offset across the grid.
+
+### Left-axis text placement
+
+`QG.verify_and_save` aligns framed `QG.ax_mm` plots automatically. To include plain Matplotlib axes, call the helper once after finalizing limits, tick formatting and labels.
+
+```python
+QG.align_y_labels(fig, axes=[ax_a, ax_b, ax_c, ax_d],
+                  title_offset_mm=7.25, power_offset_mm=4.85, tick_pad_pt=2.0)
+QG.verify_and_save(fig, stem, align_y=False)
+```
+
+The helper groups axes by their left spine. It measures visible major tick labels, allows extra room for wide exponents and moves title centres together if necessary. A shared title drawn with `fig.text` must use the same centreline. Leave enough canvas margin for the text and letters. Preserve separate top and right scales, colorbars and inset labels.
 
 ---
 

@@ -44,7 +44,7 @@ All text across a manuscript's figure set must use **one unified font family** a
 
 | Text Element | **Times New Roman** *(QG Default)* | **Arial / Helvetica** *(Sans-Serif Option)* | Notes |
 | :--- | :--- | :--- | :--- |
-| **Panel Letters (`a, b, c...`)** | **`8.5–9.0 pt` Bold** | **`8.0–8.5 pt` Bold** | Lowercase, no parentheses, no verbose subplot titles |
+| **Panel Letters (`a, b, c...`)** | **`8.5–9.0 pt` Bold** | **`8.0–8.5 pt` Bold** | Lowercase, anchored to the upper-left spine corner with a common offset of `(-4.25 mm, -1.25 mm)` |
 | **Axis Labels (坐标轴主标签)** | **`8.0 pt` Regular** | **`7.0 pt` Regular** | Always include physical units in parentheses, e.g. `Distance (Å)` |
 | **Tick Labels & Legends (刻度/图例)** | **`8.0 pt` Regular** *(7.3–7.5 pt allowed on ultra-dense 4-col rows)* | **`7.0 pt` Regular** | Uniform across every panel in the figure |
 | **Insets & Compact In-Panel Tags** | **`6.0 pt` Regular** | **`5.0 pt` Regular** | Hard floor: never drop below `6.0 pt` (Times) / `5.0 pt` (Arial) |
@@ -92,5 +92,5 @@ Matplotlib dimensions are natively in `pt`, matching Adobe Illustrator stroke we
 4. **RGB color mode** verified on raster outputs.
 5. **Resolution**: pure line-art PNGs **`>= 600 dpi`**; hybrid figures with embedded 3D renders/micrographs **`>= 300 dpi`** (export `600 dpi` `.png` + vector `.pdf` + `.svg` together).
 6. **Editable fonts**: `pdf.fonttype = 42` & `ps.fonttype = 42` verified (zero unexpected Type 3 outlined text), zero missing glyphs.
-7. **Panel labels (`a, b, c...`)** complete, lowercase bold, aligned at `(-3.0 mm, -0.75 mm)` outside top-left box corners.
+7. **Panel letters and y text**. Verify a common letter offset from each upper-left frame corner (default `4.25 mm` left and `1.25 mm` up). Exclude surrounding text from the anchor. Check that y titles in each column share a centreline, ordinary left-axis numbers share their right edge, and `10⁻¹` and `10¹` share the left edge of `10`.
 8. **Zero overlaps or boundary clipping**: no text touching curves/frames, no raw internal code IDs, and zero elements clipped at canvas edges.

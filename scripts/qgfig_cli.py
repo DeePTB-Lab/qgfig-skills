@@ -118,6 +118,7 @@ def cmd_init_script(args: argparse.Namespace) -> int:
 
     lines.extend([
         f'    out_stem = Path({fig_stem.as_posix()!r})',
+        '    # Export aligns left y titles and tick labels within each frame column.',
         '    summary = QG.verify_and_save(fig, out_stem)',
         '    print("Saved verified figure:", summary["files"])',
         '',

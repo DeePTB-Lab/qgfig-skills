@@ -35,6 +35,9 @@ jobs:
           print(f"SKILL.md frontmatter OK ({len(lines)} lines)")
           '
 
+      - name: Check y-label alignment and frame-relative panel letters
+        run: python -m unittest discover -s tests -v
+
       - name: Test CLI script scaffolding, rendering, and deliverable audit
         env:
           QGFIG_SCRIPTS_DIR: ${{ github.workspace }}/scripts

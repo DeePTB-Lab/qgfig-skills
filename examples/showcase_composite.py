@@ -123,6 +123,7 @@ def build_showcase(out_dir: Path, write_readme_preview: Path | None = None) -> N
     ax_d.legend(loc="upper left", bbox_to_anchor=(0.02, 0.98), ncol=3, fontsize=6.6, columnspacing=0.6, handlelength=1.1)
 
     out_stem = out_dir / "showcase_composite"
+    # Export aligns the y titles of b and d despite their different tick widths.
     summary = QG.verify_and_save(fig, out_stem)
     print("Saved showcase deliverables:", summary["files"])
 

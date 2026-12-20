@@ -9,12 +9,13 @@ Encodes QG's publication figure aesthetic and Illustrator vector handoff rules:
                             secondary curves 0.5 pt, error bars 0.5 pt (capsize=2),
                             auxiliary/reference guides 0.3 pt
   * Millimeter absolute coordinate grid: ax_mm(), equal_cols(), set_equal_in_box(),
-                                         panel_letter() (-3.0 mm, -0.75 mm),
+                                         panel_letter() (-4.25 mm, -1.25 mm),
                                          add_inpanel_colorbar(), and verify_and_save()
 """
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -326,14 +327,14 @@ def panel_letter(
     x_mm: float,
     y_mm: float,
     letter: str,
-    dx_mm: float = -3.0,
-    dy_mm: float = -0.75,
+    dx_mm: float = -4.25,
+    dy_mm: float = -1.25,
     fontsize: float | None = None,
 ) -> Text:
-    """Place a bold lowercase panel letter outside the top-left spine corner (-3.0 mm, -0.75 mm)."""
+    """Place a bold lowercase panel letter outside the top-left spine corner (-4.25 mm, -1.25 mm)."""
     fs = float(fontsize if fontsize is not None else ACTIVE_STYLE["letter_pt"])
-    lx = max(0.8, float(x_mm) + float(dx_mm))
-    ly = max(3.2, float(y_mm) + float(dy_mm))
+    lx = float(x_mm) + float(dx_mm)
+    ly = float(y_mm) + float(dy_mm)
     return fig.text(
         lx / float(fw_mm),
         1.0 - ly / float(fh_mm),
@@ -364,6 +365,7 @@ def ax_mm(
         **kw,
     )
     ax.set_axisbelow(True)
+    ax._qg_frame = framed and ax.name == "rectilinear"
     if not framed:
         for sp in ax.spines.values():
             sp.set_visible(False)
@@ -574,6 +576,7 @@ def add_external_colorbar(
     cy = hy + 0.5 * (hh - ch)
     cx = hx + hw + float(gap_mm)
     cax = ax_mm(fig, fw_mm, fh_mm, cx, cy, float(width_mm), ch, letter=None, framed=True)
+    cax._qg_frame = False
     cb = fig.colorbar(mappable, cax=cax, orientation="vertical", ticks=ticks)
     if getattr(cb, "solids", None) is not None:
         cb.solids.set_rasterized(False)
@@ -753,6 +756,73 @@ _UNICODE_SUB_MAP: tuple[tuple[str, str], ...] = (
 )
 
 
+def _is_power_of_ten(text: str) -> bool:
+    """Recognize displayed decade labels, including mathtext and Unicode exponents."""
+    text = re.sub(r"\\(?:mathdefault|mathrm|mathbf|mathsf)|[\s${}]", "", text)
+    return bool(re.fullmatch(r"10(?:\^[+−-]?\d+|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)", text))
+
+
+def align_y_labels(
+    fig: plt.Figure,
+    axes: Iterable[plt.Axes] | None = None,
+    *,
+    title_offset_mm: float = 7.25,
+    power_offset_mm: float = 4.85,
+    tick_pad_pt: float = 2.0,
+) -> None:
+    """Align primary left y text by spine column after setting labels and limits.
+
+    Offsets are minima. Wider ticks or multiline titles increase the shared
+    clearance for that column. Pass explicit axes for a custom Matplotlib grid.
+    """
+    if axes is None:
+        axes = [ax for ax in fig.axes if getattr(ax, "_qg_frame", False)]
+    columns = {}
+    for ax in axes:
+        if ax.axison and ax.get_visible() and ax.yaxis.get_visible() and ax.yaxis.get_label_position() == "left":
+            left = round(ax.get_position().x0 * fig.get_figwidth() / MM, 2)
+            columns.setdefault(left, []).append(ax)
+    if not columns:
+        return
+
+    # Resolve automatic formatters and measure individual glyph boxes at final size.
+    fig.draw_without_rendering()
+    px_per_mm = fig.dpi * MM
+    gap = tick_pad_pt * 25.4 / 72
+    for column in columns.values():
+        ticks = []
+        power_pad = power_offset_mm
+        for ax in column:
+            lo, hi = sorted(ax.get_ylim())
+            for tick in ax.yaxis.get_major_ticks():
+                label = tick.label1
+                if not (lo <= tick.get_loc() <= hi and label.get_visible() and label.get_text()):
+                    continue
+                width = label.get_window_extent().width / px_per_mm
+                power = _is_power_of_ten(label.get_text())
+                if power:
+                    power_pad = max(power_pad, width + gap)
+                ticks.append((ax, tick, width, power))
+
+        # Keep the base 10 on a common left edge even for unequal exponent widths.
+        extents = dict.fromkeys(column, 0.0)
+        for ax, tick, width, power in ticks:
+            tick.label1.set_ha("left" if power else "right")
+            tick.set_pad(power_pad * 72 * MM if power else tick_pad_pt)
+            extents[ax] = max(extents[ax], power_pad if power else width + gap)
+
+        title_pad = title_offset_mm
+        for ax in column:
+            title = ax.yaxis.label
+            if title.get_visible() and title.get_text():
+                half_width = title.get_window_extent().width / (2 * px_per_mm)
+                title_pad = max(title_pad, extents[ax] + half_width + 0.5)
+        for ax in column:
+            if ax.get_ylabel():
+                ax.yaxis.label.set_va("center")
+                ax.yaxis.set_label_coords(-title_pad * px_per_mm / ax.bbox.width, 0.5)
+
+
 def verify_and_save(
     fig: plt.Figure,
     stem: str | Path,
@@ -761,8 +831,12 @@ def verify_and_save(
     formats: Iterable[str] = ("pdf", "svg", "png"),
     check_overlaps: bool = True,
     allow_raster_in_svg: bool = False,
+    align_y: bool = True,
 ) -> dict[str, object]:
     """Run deterministic pre-save QA assertions and export vector + high-DPI RGB files.
+
+    Align left y text on framed ax_mm panels before QA. Use align_y=False
+    after calling align_y_labels explicitly with custom offsets.
 
     Raises AssertionError with actionable details if:
       - Any Matplotlib Table artist is present
@@ -784,6 +858,8 @@ def verify_and_save(
                 txt = txt.replace(bad, rep)
                 art.set_text(txt)
 
+    if align_y:
+        align_y_labels(fig)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
 
